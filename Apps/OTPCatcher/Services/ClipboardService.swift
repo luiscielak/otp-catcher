@@ -31,8 +31,7 @@ final class ClipboardService {
         clearTask?.cancel()
         guard autoClear else { return }
         clearTask = Task { [weak self] in
-            let nanos = UInt64(AppConstants.clipboardClearAfter * 1_000_000_000)
-            try? await Task.sleep(nanoseconds: nanos)
+            try? await Task.sleep(for: .seconds(AppConstants.clipboardClearAfter))
             guard !Task.isCancelled else { return }
             self?.clearIfStillHolding(value)
         }

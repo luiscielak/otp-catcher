@@ -68,8 +68,7 @@ final class LoopbackHTTPServer: @unchecked Sendable {
         try await withThrowingTaskGroup(of: Callback.self) { group in
             group.addTask { try await self.awaitCallback() }
             group.addTask {
-                let nanos = UInt64(timeoutSeconds * 1_000_000_000)
-                try await Task.sleep(nanoseconds: nanos)
+                try await Task.sleep(for: .seconds(timeoutSeconds))
                 throw ServerError.timeout
             }
             guard let first = try await group.next() else {

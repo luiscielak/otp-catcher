@@ -62,15 +62,22 @@ actor GmailClient {
             URLQueryItem(name: "q", value: query),
             URLQueryItem(name: "maxResults", value: "20"),
         ]
-        let data = try await get(components.url!)
+        guard let listURL = components.url else {
+            throw ClientError.http(400, "Could not build Gmail list URL.")
+        }
+        let data = try await get(listURL)
         let decoded = try JSONDecoder().decode(ListResponse.self, from: data)
         return decoded.messages?.map(\.id) ?? []
     }
 
     func fetch(_ id: String) async throws -> GmailMessageSummary {
-        var components = URLComponents(string: "https://gmail.googleapis.com/gmail/v1/users/me/messages/\(id)")!
+        let encodedID = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        var components = URLComponents(string: "https://gmail.googleapis.com/gmail/v1/users/me/messages/\(encodedID)")!
         components.queryItems = [URLQueryItem(name: "format", value: "full")]
-        let data = try await get(components.url!)
+        guard let messageURL = components.url else {
+            throw ClientError.http(400, "Could not build Gmail message URL.")
+        }
+        let data = try await get(messageURL)
         let message = try JSONDecoder().decode(Message.self, from: data)
         let headers = message.payload?.headers ?? []
         let from = headers.first { $0.name.caseInsensitiveCompare("From") == .orderedSame }?.value ?? ""

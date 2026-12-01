@@ -132,7 +132,11 @@ private struct SettingsOpener: View {
         } else {
             Button("Settings…") {
                 NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                NSApp.activate(ignoringOtherApps: true)
+                if #available(macOS 14, *) {
+                    NSApp.activate()
+                } else {
+                    NSApp.activate(ignoringOtherApps: true)
+                }
             }
         }
     }

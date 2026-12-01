@@ -2,7 +2,7 @@ import Foundation
 import OTPCatcherCore
 import OTPExtractor
 
-enum MessagesStatus: Equatable {
+enum MessagesStatus: Equatable, Sendable {
     case off
     case watching
     case needsFullDiskAccess
@@ -42,10 +42,15 @@ actor MessagesWatcher {
             rows = try MessagesDB.recentInbound(since: since)
         } catch let error as MessagesDBError {
             switch error {
-            case .needsFullDiskAccess: return (.needsFullDiskAccess, [])
-            case .missingDatabase: return (.missingDatabase, [])
-            default: return (.error(error.localizedDescription), [])
+            case .needsFullDiskAccess:
+                return (.needsFullDiskAccess, [])
+            case .missingDatabase:
+                return (.missingDatabase, [])
+            case .openFailed, .queryFailed:
+                return (.error(error.localizedDescription), [])
             }
+        } catch {
+            return (.error(error.localizedDescription), [])
         }
 
         var incoming: [IncomingCode] = []

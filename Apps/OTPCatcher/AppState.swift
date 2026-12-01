@@ -3,7 +3,7 @@ import Foundation
 import OTPCatcherCore
 import SwiftUI
 
-enum GmailStatus: Equatable {
+enum GmailStatus: Equatable, Sendable {
     case disconnected
     case connecting
     case connected
@@ -148,8 +148,7 @@ final class AppState: ObservableObject {
         loopTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 await self.tick()
-                let nanos = UInt64(AppConstants.pollInterval * 1_000_000_000)
-                try? await Task.sleep(nanoseconds: nanos)
+                try? await Task.sleep(for: .seconds(AppConstants.pollInterval))
             }
         }
     }
@@ -188,7 +187,9 @@ final class AppState: ObservableObject {
             source: item.source,
             capturedAt: item.date
         )
-        let added = store.insert(captured)
+        var next = store
+        let added = next.insert(captured)
+        store = next
         persistHistory()
         guard added, item.live else { return }
         clipboard.copy(item.value)

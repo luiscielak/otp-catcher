@@ -48,26 +48,10 @@ enum MessagesDB {
             throw MessagesDBError.needsFullDiskAccess
         }
 
-        var db: OpaquePointer?
-        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_URI
-        let uri = "file:\(path)?mode=ro"
-        var status = sqlite3_open_v2(uri, &db, flags, nil)
-        if status != SQLITE_OK {
-            if let db { sqlite3_close(db) }
-            db = nil
-            status = sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil)
-        }
-        if status != SQLITE_OK {
-            let message = db.flatMap { String(cString: sqlite3_errmsg($0)) } ?? "Unable to open chat.db"
-            if let db { sqlite3_close(db) }
-            if message.lowercased().contains("authorization") || message.lowercased().contains("permission") {
-                throw MessagesDBError.needsFullDiskAccess
-            }
-            throw MessagesDBError.openFailed(message)
-        }
-        defer { sqlite3_close(db) }
+        let opened = try openReadOnly(path)
+        defer { sqlite3_close(opened) }
 
-        sqlite3_busy_timeout(db, 800)
+        sqlite3_busy_timeout(opened, 800)
 
         let sql = """
         SELECT message.ROWID, message.guid, message.text, message.attributedBody,
@@ -81,8 +65,8 @@ enum MessagesDB {
         """
 
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
-            let message = String(cString: sqlite3_errmsg(db))
+        guard sqlite3_prepare_v2(opened, sql, -1, &statement, nil) == SQLITE_OK else {
+            let message = String(cString: sqlite3_errmsg(opened))
             throw MessagesDBError.queryFailed(message)
         }
         defer { sqlite3_finalize(statement) }
@@ -111,6 +95,27 @@ enum MessagesDB {
             )
         }
         return rows
+    }
+
+    private static func openReadOnly(_ path: String) throws -> OpaquePointer {
+        var handle: OpaquePointer?
+        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_URI
+        let uri = "file:\(path)?mode=ro"
+        var status = sqlite3_open_v2(uri, &handle, flags, nil)
+        if status != SQLITE_OK {
+            if let handle { sqlite3_close(handle) }
+            handle = nil
+            status = sqlite3_open_v2(path, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil)
+        }
+        guard status == SQLITE_OK, let opened = handle else {
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "Unable to open chat.db"
+            if let handle { sqlite3_close(handle) }
+            if message.lowercased().contains("authorization") || message.lowercased().contains("permission") {
+                throw MessagesDBError.needsFullDiskAccess
+            }
+            throw MessagesDBError.openFailed(message)
+        }
+        return opened
     }
 
     private static func usableText(plain: String?, attributed: Data?) -> String {
@@ -156,7 +161,7 @@ enum MessagesDB {
         guard sqlite3_column_type(statement, index) == SQLITE_BLOB else { return nil }
         let length = Int(sqlite3_column_bytes(statement, index))
         guard length > 0, let bytes = sqlite3_column_blob(statement, index) else { return nil }
-        return Data(bytes: bytes, count: length)
+        return Data(UnsafeRawBufferPointer(start: bytes, count: length))
     }
 
     /// Messages.date is nanoseconds since 2001-01-01 on modern macOS.

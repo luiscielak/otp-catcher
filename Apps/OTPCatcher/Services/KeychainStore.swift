@@ -15,7 +15,7 @@ enum KeychainStore {
             kSecAttrService as String: AppConstants.keychainService,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
+        _ = SecItemDelete(query as CFDictionary)
         var add = query
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -43,6 +43,6 @@ enum KeychainStore {
             kSecAttrService as String: AppConstants.keychainService,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
+        _ = SecItemDelete(query as CFDictionary)
     }
 }

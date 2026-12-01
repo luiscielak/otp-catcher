@@ -122,7 +122,7 @@ actor GmailAuth {
         guard let url = components.url else { throw AuthError.missingClient }
 
         await MainActor.run {
-            NSWorkspace.shared.open(url)
+            _ = NSWorkspace.shared.open(url)
         }
 
         let callback: LoopbackHTTPServer.Callback
@@ -214,13 +214,11 @@ actor GmailAuth {
     private func form(_ fields: [String: String]) -> Data {
         var allowed = CharacterSet.urlQueryAllowed
         allowed.remove(charactersIn: ":#[]@!$&'()*+,;=")
-        fields
-            .map { key, value in
-                let escaped = value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
-                return "\(key)=\(escaped)"
-            }
-            .joined(separator: "&")
-            .data(using: .utf8) ?? Data()
+        let query = fields.map { key, value in
+            let escaped = value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+            return "\(key)=\(escaped)"
+        }.joined(separator: "&")
+        return Data(query.utf8)
     }
 
     private func randomURLSafe(_ bytes: Int) -> String {
