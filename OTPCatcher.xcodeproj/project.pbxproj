@@ -1,0 +1,374 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A100000000000000000010 /* OTPCatcherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000110 /* OTPCatcherApp.swift */; };
+		A100000000000000000011 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000111 /* AppDelegate.swift */; };
+		A100000000000000000012 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000112 /* AppState.swift */; };
+		A100000000000000000013 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000113 /* MenuBarView.swift */; };
+		A100000000000000000014 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000114 /* SettingsView.swift */; };
+		A100000000000000000015 /* LoopbackHTTPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000115 /* LoopbackHTTPServer.swift */; };
+		A100000000000000000016 /* GmailAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000116 /* GmailAuth.swift */; };
+		A100000000000000000017 /* GmailClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000117 /* GmailClient.swift */; };
+		A100000000000000000018 /* GmailPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000118 /* GmailPoller.swift */; };
+		A100000000000000000019 /* MessagesDB.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000119 /* MessagesDB.swift */; };
+		A10000000000000000001A /* MessagesWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011A /* MessagesWatcher.swift */; };
+		A10000000000000000001B /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011B /* KeychainStore.swift */; };
+		A10000000000000000001C /* SeenIdentifierStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011C /* SeenIdentifierStore.swift */; };
+		A10000000000000000001D /* SenderParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011D /* SenderParser.swift */; };
+		A10000000000000000001E /* ClipboardService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011E /* ClipboardService.swift */; };
+		A10000000000000000001F /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011F /* NotificationService.swift */; };
+		A100000000000000000020 /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000120 /* LaunchAtLoginService.swift */; };
+		A100000000000000000021 /* OTPExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000221 /* OTPExtractor */; };
+		A100000000000000000022 /* OTPCatcherCore in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000222 /* OTPCatcherCore */; };
+		A100000000000000000023 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000123 /* libsqlite3.tbd */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A100000000000000000003 /* OTPCatcher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OTPCatcher.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A100000000000000000110 /* OTPCatcherApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTPCatcherApp.swift; sourceTree = "<group>"; };
+		A100000000000000000111 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A100000000000000000112 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		A100000000000000000113 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		A100000000000000000114 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A100000000000000000115 /* LoopbackHTTPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackHTTPServer.swift; sourceTree = "<group>"; };
+		A100000000000000000116 /* GmailAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GmailAuth.swift; sourceTree = "<group>"; };
+		A100000000000000000117 /* GmailClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GmailClient.swift; sourceTree = "<group>"; };
+		A100000000000000000118 /* GmailPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GmailPoller.swift; sourceTree = "<group>"; };
+		A100000000000000000119 /* MessagesDB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesDB.swift; sourceTree = "<group>"; };
+		A10000000000000000011A /* MessagesWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesWatcher.swift; sourceTree = "<group>"; };
+		A10000000000000000011B /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		A10000000000000000011C /* SeenIdentifierStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeenIdentifierStore.swift; sourceTree = "<group>"; };
+		A10000000000000000011D /* SenderParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SenderParser.swift; sourceTree = "<group>"; };
+		A10000000000000000011E /* ClipboardService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardService.swift; sourceTree = "<group>"; };
+		A10000000000000000011F /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		A100000000000000000120 /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
+		A100000000000000000121 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A100000000000000000122 /* OTPCatcher.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OTPCatcher.entitlements; sourceTree = "<group>"; };
+		A100000000000000000123 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A100000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A100000000000000000021 /* OTPExtractor in Frameworks */,
+				A100000000000000000022 /* OTPCatcherCore in Frameworks */,
+				A100000000000000000023 /* libsqlite3.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A100000000000000000007 /* Root */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000009 /* OTPCatcher */,
+				A100000000000000000008 /* Products */,
+				A10000000000000000000F /* Frameworks */,
+			);
+			sourceTree = "<group>";
+		};
+		A100000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000003 /* OTPCatcher.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A100000000000000000009 /* OTPCatcher */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000110 /* OTPCatcherApp.swift */,
+				A100000000000000000111 /* AppDelegate.swift */,
+				A100000000000000000112 /* AppState.swift */,
+				A100000000000000000113 /* MenuBarView.swift */,
+				A100000000000000000114 /* SettingsView.swift */,
+				A10000000000000000000A /* Gmail */,
+				A10000000000000000000B /* Messages */,
+				A10000000000000000000C /* Services */,
+				A100000000000000000121 /* Info.plist */,
+				A100000000000000000122 /* OTPCatcher.entitlements */,
+			);
+			name = OTPCatcher;
+			path = Apps/OTPCatcher;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000A /* Gmail */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000116 /* GmailAuth.swift */,
+				A100000000000000000117 /* GmailClient.swift */,
+				A100000000000000000118 /* GmailPoller.swift */,
+				A100000000000000000115 /* LoopbackHTTPServer.swift */,
+			);
+			path = Gmail;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000B /* Messages */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000119 /* MessagesDB.swift */,
+				A10000000000000000011A /* MessagesWatcher.swift */,
+			);
+			path = Messages;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000C /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000011B /* KeychainStore.swift */,
+				A10000000000000000011C /* SeenIdentifierStore.swift */,
+				A10000000000000000011D /* SenderParser.swift */,
+				A10000000000000000011E /* ClipboardService.swift */,
+				A10000000000000000011F /* NotificationService.swift */,
+				A100000000000000000120 /* LaunchAtLoginService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000F /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000123 /* libsqlite3.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A100000000000000000002 /* OTPCatcher */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A100000000000000000032 /* Build configuration list for PBXNativeTarget "OTPCatcher" */;
+			buildPhases = (
+				A100000000000000000004 /* Sources */,
+				A100000000000000000005 /* Frameworks */,
+				A100000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OTPCatcher;
+			packageProductDependencies = (
+				A100000000000000000221 /* OTPExtractor */,
+				A100000000000000000222 /* OTPCatcherCore */,
+			);
+			productName = OTPCatcher;
+			productReference = A100000000000000000003 /* OTPCatcher.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A100000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					A100000000000000000002 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = A100000000000000000031 /* Build configuration list for PBXProject "OTPCatcher" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A100000000000000000007 /* Root */;
+			packageReferences = (
+				A100000000000000000220 /* XCLocalSwiftPackageReference "." */,
+			);
+			productRefGroup = A100000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A100000000000000000002 /* OTPCatcher */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A100000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A100000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A100000000000000000010 /* OTPCatcherApp.swift in Sources */,
+				A100000000000000000011 /* AppDelegate.swift in Sources */,
+				A100000000000000000012 /* AppState.swift in Sources */,
+				A100000000000000000013 /* MenuBarView.swift in Sources */,
+				A100000000000000000014 /* SettingsView.swift in Sources */,
+				A100000000000000000015 /* LoopbackHTTPServer.swift in Sources */,
+				A100000000000000000016 /* GmailAuth.swift in Sources */,
+				A100000000000000000017 /* GmailClient.swift in Sources */,
+				A100000000000000000018 /* GmailPoller.swift in Sources */,
+				A100000000000000000019 /* MessagesDB.swift in Sources */,
+				A10000000000000000001A /* MessagesWatcher.swift in Sources */,
+				A10000000000000000001B /* KeychainStore.swift in Sources */,
+				A10000000000000000001C /* SeenIdentifierStore.swift in Sources */,
+				A10000000000000000001D /* SenderParser.swift in Sources */,
+				A10000000000000000001E /* ClipboardService.swift in Sources */,
+				A10000000000000000001F /* NotificationService.swift in Sources */,
+				A100000000000000000020 /* LaunchAtLoginService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A100000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A100000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_OPTIMIZATION_LEVEL = s;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A100000000000000000042 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Apps/OTPCatcher/OTPCatcher.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Apps/OTPCatcher/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.luiscielak.otpcatcher;
+				PRODUCT_NAME = OTPCatcher;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A100000000000000000043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Apps/OTPCatcher/OTPCatcher.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Apps/OTPCatcher/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.luiscielak.otpcatcher;
+				PRODUCT_NAME = OTPCatcher;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A100000000000000000031 /* Build configuration list for PBXProject "OTPCatcher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000040 /* Debug */,
+				A100000000000000000041 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A100000000000000000032 /* Build configuration list for PBXNativeTarget "OTPCatcher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000000000000000042 /* Debug */,
+				A100000000000000000043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A100000000000000000220 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A100000000000000000221 /* OTPExtractor */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A100000000000000000220 /* XCLocalSwiftPackageReference "." */;
+			productName = OTPExtractor;
+		};
+		A100000000000000000222 /* OTPCatcherCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A100000000000000000220 /* XCLocalSwiftPackageReference "." */;
+			productName = OTPCatcherCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A100000000000000000001 /* Project object */;
+}

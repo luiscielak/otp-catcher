@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+.netlify/
+.env
+.env.*
+client_secret*.json
+*.p12
+*.cer
+*.mobileprovision
