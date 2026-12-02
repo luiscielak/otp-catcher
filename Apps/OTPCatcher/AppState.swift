@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Foundation
 import OTPCatcherCore
 import SwiftUI
@@ -36,6 +37,20 @@ final class AppState: ObservableObject {
     @Published var couponsEnabled: Bool {
         didSet { UserDefaults.standard.set(couponsEnabled, forKey: "couponsEnabled") }
     }
+    @Published var pillEnabled: Bool {
+        didSet { FillPrefs.pillEnabled = pillEnabled }
+    }
+    @Published var hotkeyEnabled: Bool {
+        didSet {
+            FillPrefs.hotkeyEnabled = hotkeyEnabled
+            applyHotkey()
+        }
+    }
+    @Published var hideFromCapture: Bool {
+        didSet { FillPrefs.hideFromCapture = hideFromCapture }
+    }
+    @Published var hotKeyCode: UInt32
+    @Published var hotKeyModifiers: UInt32
     @Published var clientIDField: String = ""
     @Published var clientSecretField: String = ""
     @Published var launchAtLogin: Bool
@@ -51,8 +66,10 @@ final class AppState: ObservableObject {
     private var messagesWatcher = MessagesWatcher()
     private let clipboard = ClipboardService()
     private var loopTask: Task<Void, Never>?
-    private let historyKey = "recent.codes.json"
     private let couponHistoryKey = "recent.coupons.json"
+    private let hotKey = HotKey()
+    private let filler = Filler()
+    private let pill = FillPill()
 
     init() {
         let defaults = UserDefaults.standard
@@ -66,19 +83,38 @@ final class AppState: ObservableObject {
         self.couponsEnabled = defaults.bool(forKey: "couponsEnabled")
         self.messagesEnabled = defaults.bool(forKey: "messagesEnabled")
         self.launchAtLogin = LaunchAtLoginService.isEnabled
+        defaults.removeObject(forKey: "recent.codes.json")
         var store = CodeStore(
-            codes: Self.loadHistory(key: "recent.codes.json"),
+            codes: [],
             coupons: Self.loadCoupons(key: "recent.coupons.json")
         )
         store.pruneCoupons()
         self.store = store
         self.gmailStatus = .disconnected
+        self.hotKeyCode = FillPrefs.hotKeyCode
+        self.hotKeyModifiers = FillPrefs.hotKeyModifiers
+        self.pillEnabled = FillPrefs.pillEnabled
+        self.hideFromCapture = FillPrefs.hideFromCapture
+        self.hotkeyEnabled = FillPrefs.hotkeyEnabled
         clipboard.autoClear = autoClearClipboard
 
         Task { await bootstrap() }
     }
 
     func bootstrap() async {
+        if !KeyCombo.hasRequiredModifiers(hotKeyModifiers) {
+            hotKeyCode = FillPrefs.hotKeyCode
+            hotKeyModifiers = UInt32(controlKey | optionKey)
+            FillPrefs.hotKeyCode = hotKeyCode
+            FillPrefs.hotKeyModifiers = hotKeyModifiers
+        }
+        pill.onFill = { [weak self] code in
+            self?.fill(code)
+        }
+        pill.onCopy = { [weak self] code in
+            self?.copy(code)
+        }
+        applyHotkey()
         await auth.prepare()
         if let id = await auth.clientID() { clientIDField = id }
         if let secret = await auth.clientSecret() { clientSecretField = secret }
@@ -150,6 +186,51 @@ final class AppState: ObservableObject {
     func copy(_ code: CapturedCode) {
         clipboard.copy(code.value)
         banner = "Copied \(code.value)"
+        pill.dismiss()
+    }
+
+    func fillLatest() {
+        guard hotkeyEnabled else { return }
+        var next = store
+        next.pruneCodes()
+        store = next
+        guard let code = store.latestUnexpired() else {
+            NSSound.beep()
+            banner = "No code to fill"
+            return
+        }
+        fill(code)
+    }
+
+    func fill(_ code: CapturedCode) {
+        if filler.fill(code.value) {
+            banner = "Filled \(code.value)"
+            pill.dismiss()
+        }
+    }
+
+    func captureHotkey(code: UInt32, modifiers: UInt32) {
+        hotKeyCode = code
+        hotKeyModifiers = modifiers
+        FillPrefs.hotKeyCode = code
+        FillPrefs.hotKeyModifiers = modifiers
+        applyHotkey()
+    }
+
+    func applyHotkey() {
+        guard hotkeyEnabled else {
+            hotKey.unregister()
+            return
+        }
+        if !hotKey.register(keyCode: hotKeyCode, modifiers: hotKeyModifiers, handler: { [weak self] in
+            self?.fillLatest()
+        }) {
+            banner = "\(KeyCombo.display(keyCode: hotKeyCode, carbonModifiers: hotKeyModifiers)) is already used. Try another shortcut."
+        }
+    }
+
+    func requestAccessibility() {
+        Accessibility.presentOnboarding()
     }
 
     func copyCoupon(_ coupon: CapturedCoupon) {
@@ -197,6 +278,10 @@ final class AppState: ObservableObject {
         }
 
         lastPoll = Date()
+        var pruned = store
+        pruned.pruneCodes()
+        pruned.pruneCoupons()
+        store = pruned
         for item in codes.sorted(by: { $0.date < $1.date }) {
             ingest(item)
         }
@@ -221,6 +306,10 @@ final class AppState: ObservableObject {
         guard added, item.live else { return }
         clipboard.copy(item.value)
         NotificationService.notifyCode(sender: item.sender, value: item.value)
+        if pillEnabled {
+            let field = FocusedField.current()
+            pill.present(captured, near: field.isEditable ? field.cocoaFrame : nil)
+        }
     }
 
     private func ingestCoupon(_ item: IncomingCoupon) {
@@ -240,18 +329,9 @@ final class AppState: ObservableObject {
     }
 
     private func persistHistory() {
-        let slice = Array(store.codes.prefix(AppConstants.menuLimit))
-        if let data = try? JSONEncoder().encode(slice) {
-            UserDefaults.standard.set(data, forKey: historyKey)
-        }
         if let data = try? JSONEncoder().encode(store.menuCoupons) {
             UserDefaults.standard.set(data, forKey: couponHistoryKey)
         }
-    }
-
-    private static func loadHistory(key: String) -> [CapturedCode] {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
-        return (try? JSONDecoder().decode([CapturedCode].self, from: data)) ?? []
     }
 
     private static func loadCoupons(key: String) -> [CapturedCoupon] {

@@ -68,6 +68,35 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            Section("Fill shortcut") {
+                Toggle("⌃⌥V types the latest code into the focused field", isOn: $appState.hotkeyEnabled)
+                HStack {
+                    Text("Shortcut")
+                    KeyRecorder(
+                        keyCode: $appState.hotKeyCode,
+                        carbonModifiers: $appState.hotKeyModifiers,
+                        onCapture: { code, mods in
+                            appState.captureHotkey(code: code, modifiers: mods)
+                        }
+                    )
+                    .frame(width: 150, height: 28)
+                }
+                Toggle("Show a floating pill when a new code arrives", isOn: $appState.pillEnabled)
+                Text("Filling into another app uses Accessibility — the same permission Raycast uses. Copying from this menu never needs it. The first time you press the shortcut or Fill, macOS will ask.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Allow Accessibility…") { appState.requestAccessibility() }
+            }
+
+            Section("Screen capture") {
+                Toggle("Hide codes from screen capture", isOn: $appState.hideFromCapture)
+                Text("On by default. The floating pill is excluded from screenshots and recordings. The Codes list shows “Copy code · sender” instead of digits; clicking still copies. Coupon codes stay visible.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("Clipboard & login") {
                 Toggle("Launch OTP Catcher at login", isOn: Binding(
                     get: { appState.launchAtLogin },
@@ -81,7 +110,7 @@ struct SettingsView: View {
             }
 
             Section("Privacy") {
-                Text("Read-only Gmail scope. No analytics. No network calls except Google OAuth + Gmail API. Recent codes and coupons (value, sender, time, source — plus offer/expiry for coupons) sit in UserDefaults; OAuth secrets sit in Keychain. Message bodies are processed in memory and discarded.")
+                Text("Read-only Gmail scope. No analytics. No network calls except Google OAuth + Gmail API. Login codes stay in memory for 12 hours and are never written to disk or logged. Coupons (code, sender, time, offer/expiry) sit in UserDefaults; OAuth secrets sit in Keychain. Message bodies are processed in memory and discarded.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

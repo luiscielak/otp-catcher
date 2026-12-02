@@ -26,6 +26,8 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>OTP Catcher types the latest verification code into the focused field when you use the fill shortcut. Copying from the menu never needs this.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Luis Cielak. All rights reserved.</string>
 	<key>NSPrincipalClass</key>

@@ -30,7 +30,7 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("OTP Catcher")
                 .font(.headline)
-            Text("Codes are copied locally. Nothing leaves this Mac.")
+            Text("Codes stay in memory on this Mac. \(KeyCombo.display(keyCode: appState.hotKeyCode, carbonModifiers: appState.hotKeyModifiers)) fills the focused field.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -125,8 +125,14 @@ struct MenuBarView: View {
                         .foregroundStyle(.secondary)
                 }
                 HStack {
-                    Text(code.value)
-                        .font(.system(.body, design: .monospaced).weight(.semibold))
+                    if appState.hideFromCapture {
+                        Text("Copy code · \(code.sender)")
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                    } else {
+                        Text(code.value)
+                            .font(.system(.body, design: .monospaced).weight(.semibold))
+                    }
                     Spacer()
                     Text(copiedID == code.id ? "Copied" : code.source.menuLabel)
                         .font(.caption2)
@@ -138,7 +144,11 @@ struct MenuBarView: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .opacity(stale ? 0.4 : 1)
-        .help(stale ? "Older than 15 minutes — click to copy anyway" : "Click to copy \(code.value)")
+        .help(
+            appState.hideFromCapture
+                ? "Click to copy · \(code.sender)"
+                : (stale ? "Older than 15 minutes — click to copy anyway" : "Click to copy \(code.value)")
+        )
     }
 
     private func couponRow(_ coupon: CapturedCoupon) -> some View {

@@ -13,6 +13,7 @@ public struct CodeStore: Sendable, Equatable {
     /// Inserts `code` at the front unless the same value arrived recently.
     @discardableResult
     public mutating func insert(_ code: CapturedCode, now: Date = Date()) -> Bool {
+        pruneCodes(now: now)
         if codes.contains(where: {
             $0.value == code.value && now.timeIntervalSince($0.capturedAt) < AppConstants.duplicateWindow
         }) {
@@ -42,6 +43,15 @@ public struct CodeStore: Sendable, Equatable {
 
     public mutating func pruneCoupons(now: Date = Date()) {
         coupons.removeAll { $0.isExpired(from: now) }
+    }
+
+    public mutating func pruneCodes(now: Date = Date()) {
+        codes.removeAll { now.timeIntervalSince($0.capturedAt) >= AppConstants.codeRetention }
+    }
+
+    /// Newest code still within the 12-hour window (what the global shortcut fills).
+    public func latestUnexpired(from now: Date = Date()) -> CapturedCode? {
+        codes.first { now.timeIntervalSince($0.capturedAt) < AppConstants.codeRetention }
     }
 
     public var menuCodes: [CapturedCode] {

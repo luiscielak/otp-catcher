@@ -67,10 +67,26 @@ public enum CodeExtractor {
             return nil
         }
 
+        let html = looksLikeHTML(text) || looksLikeHTML(context.subject ?? "")
+        if let v2 = OTPv2.detect(
+            subject: context.subject ?? "",
+            body: text,
+            isHTML: html
+        ) {
+            let value = compactCode(v2.value)
+            if isPlausibleCode(value), !looksLikePromoToken(value), !isCalendarYear(value) {
+                return ExtractedCode(value: value, raw: v2.value, confidence: v2.confidence)
+            }
+        }
+
         let candidates = findCandidates(in: normalized)
         guard !candidates.isEmpty else { return nil }
 
         let scored = candidates.compactMap { candidate -> (Candidate, Double)? in
+            let end = candidate.utf16Location + (candidate.raw as NSString).length
+            if OTPv2.isClaimedNoise(normalized, utf16Start: candidate.utf16Location, utf16End: end) {
+                return nil
+            }
             let score = scoreCandidate(
                 candidate,
                 folded: folded,
@@ -354,5 +370,9 @@ public enum CodeExtractor {
     private static func looksLikePromoToken(_ value: String) -> Bool {
         let promo = ["SAVE", "SALE", "DEAL", "FREE", "GIFT", "PROMO", "OFF"]
         return promo.contains { value.contains($0) }
+    }
+
+    private static func looksLikeHTML(_ text: String) -> Bool {
+        text.contains("<") && text.contains(">")
     }
 }

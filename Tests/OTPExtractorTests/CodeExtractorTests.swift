@@ -342,6 +342,29 @@ final class CodeExtractorTests: XCTestCase {
             "534339"
         )
     }
+
+    func testRejectsIPv6Fragments() {
+        XCTAssertNil(extract(
+            "Please confirm the login from 2001:0db8:85a3:0000:0000:8a2e:0370:7334 before continuing."
+        ))
+        XCTAssertNil(extract(
+            "Your verification request for host fe80::1ff:fe23:4567:890a is noted."
+        ))
+    }
+
+    func testRejectsISODateAndPriceAndPhone() {
+        XCTAssertNil(extract("Your account login on 2026-12-01 is confirmed in this message."))
+        XCTAssertNil(extract("We charged $19.99 to your card ending in 4242 today."))
+        XCTAssertNil(extract("Call us at (415) 555-0199 if you need help with the account."))
+        XCTAssertNil(extract("The verification window closes on December 2, 2026 at noon."))
+    }
+
+    func testOTPStillExtractedWhenIPv6Present() {
+        XCTAssertEqual(
+            extract("Your verification code is 534339. Server 2001:db8::1 is unrelated."),
+            "534339"
+        )
+    }
 }
 
 final class CodeStoreTests: XCTestCase {
@@ -384,5 +407,27 @@ final class CodeStoreTests: XCTestCase {
         XCTAssertEqual(code.ageLabel(from: now), "45s")
         let minutes = CapturedCode(value: "1", sender: "A", source: .gmail, capturedAt: now.addingTimeInterval(-180))
         XCTAssertEqual(minutes.ageLabel(from: now), "3m")
+    }
+
+    func testPrunesCodesAfterTwelveHoursAndKeepsLatestUnexpired() {
+        var store = CodeStore()
+        let now = Date()
+        let stale = CapturedCode(
+            value: "111111",
+            sender: "Old",
+            source: .gmail,
+            capturedAt: now.addingTimeInterval(-12 * 60 * 60 - 1)
+        )
+        let fresh = CapturedCode(
+            value: "222222",
+            sender: "New",
+            source: .gmail,
+            capturedAt: now.addingTimeInterval(-60)
+        )
+        XCTAssertTrue(store.insert(stale, now: stale.capturedAt))
+        XCTAssertTrue(store.insert(fresh, now: now))
+        store.pruneCodes(now: now)
+        XCTAssertEqual(store.codes.map(\.value), ["222222"])
+        XCTAssertEqual(store.latestUnexpired(from: now)?.value, "222222")
     }
 }

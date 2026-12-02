@@ -64,6 +64,8 @@ public enum AppConstants {
     public static let duplicateWindow: TimeInterval = 3 * 60
     public static let couponRetention: TimeInterval = 30 * 24 * 60 * 60
     public static let couponLimit = 20
+    /// Login codes live only in memory and drop after this TTL.
+    public static let codeRetention: TimeInterval = 12 * 60 * 60
     public static let bundleID = "com.luiscielak.otpcatcher"
     public static let keychainService = "com.luiscielak.otpcatcher"
 }

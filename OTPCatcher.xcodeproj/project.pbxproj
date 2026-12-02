@@ -23,6 +23,14 @@
 		A10000000000000000001E /* ClipboardService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011E /* ClipboardService.swift */; };
 		A10000000000000000001F /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011F /* NotificationService.swift */; };
 		A100000000000000000020 /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000120 /* LaunchAtLoginService.swift */; };
+		A100000000000000000024 /* FillPrefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000124 /* FillPrefs.swift */; };
+		A100000000000000000025 /* Accessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000125 /* Accessibility.swift */; };
+		A100000000000000000026 /* KeyCombo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000126 /* KeyCombo.swift */; };
+		A100000000000000000027 /* HotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000127 /* HotKey.swift */; };
+		A100000000000000000028 /* Filler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000128 /* Filler.swift */; };
+		A100000000000000000029 /* FocusedField.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000129 /* FocusedField.swift */; };
+		A10000000000000000002A /* FillPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000012A /* FillPill.swift */; };
+		A10000000000000000002B /* KeyRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000012B /* KeyRecorder.swift */; };
 		A100000000000000000021 /* OTPExtractor in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000221 /* OTPExtractor */; };
 		A100000000000000000022 /* OTPCatcherCore in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000222 /* OTPCatcherCore */; };
 		A100000000000000000023 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A100000000000000000123 /* libsqlite3.tbd */; };
@@ -46,6 +54,14 @@
 		A10000000000000000011E /* ClipboardService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardService.swift; sourceTree = "<group>"; };
 		A10000000000000000011F /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		A100000000000000000120 /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
+		A100000000000000000124 /* FillPrefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FillPrefs.swift; sourceTree = "<group>"; };
+		A100000000000000000125 /* Accessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Accessibility.swift; sourceTree = "<group>"; };
+		A100000000000000000126 /* KeyCombo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCombo.swift; sourceTree = "<group>"; };
+		A100000000000000000127 /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
+		A100000000000000000128 /* Filler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Filler.swift; sourceTree = "<group>"; };
+		A100000000000000000129 /* FocusedField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusedField.swift; sourceTree = "<group>"; };
+		A10000000000000000012A /* FillPill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FillPill.swift; sourceTree = "<group>"; };
+		A10000000000000000012B /* KeyRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyRecorder.swift; sourceTree = "<group>"; };
 		A100000000000000000121 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A100000000000000000122 /* OTPCatcher.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OTPCatcher.entitlements; sourceTree = "<group>"; };
 		A100000000000000000123 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
@@ -93,6 +109,7 @@
 				A10000000000000000000A /* Gmail */,
 				A10000000000000000000B /* Messages */,
 				A10000000000000000000C /* Services */,
+				A10000000000000000000D /* Fill */,
 				A100000000000000000121 /* Info.plist */,
 				A100000000000000000122 /* OTPCatcher.entitlements */,
 			);
@@ -130,6 +147,21 @@
 				A100000000000000000120 /* LaunchAtLoginService.swift */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000D /* Fill */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000124 /* FillPrefs.swift */,
+				A100000000000000000125 /* Accessibility.swift */,
+				A100000000000000000126 /* KeyCombo.swift */,
+				A100000000000000000127 /* HotKey.swift */,
+				A100000000000000000128 /* Filler.swift */,
+				A100000000000000000129 /* FocusedField.swift */,
+				A10000000000000000012A /* FillPill.swift */,
+				A10000000000000000012B /* KeyRecorder.swift */,
+			);
+			path = Fill;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000F /* Frameworks */ = {
@@ -231,6 +263,14 @@
 				A10000000000000000001E /* ClipboardService.swift in Sources */,
 				A10000000000000000001F /* NotificationService.swift in Sources */,
 				A100000000000000000020 /* LaunchAtLoginService.swift in Sources */,
+				A100000000000000000024 /* FillPrefs.swift in Sources */,
+				A100000000000000000025 /* Accessibility.swift in Sources */,
+				A100000000000000000026 /* KeyCombo.swift in Sources */,
+				A100000000000000000027 /* HotKey.swift in Sources */,
+				A100000000000000000028 /* Filler.swift in Sources */,
+				A100000000000000000029 /* FocusedField.swift in Sources */,
+				A10000000000000000002A /* FillPill.swift in Sources */,
+				A10000000000000000002B /* KeyRecorder.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
