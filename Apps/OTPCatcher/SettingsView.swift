@@ -9,7 +9,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Gmail") {
-                Text("OTP Catcher polls Gmail every 12 seconds with gmail.readonly. Tokens live in the Keychain. Message bodies are never written to disk.")
+                Text("OTP Catcher polls Gmail every 12 seconds with gmail.readonly. Tokens live in the data-protection Keychain (team-signed) and are cached in memory after launch. Message bodies are never written to disk.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

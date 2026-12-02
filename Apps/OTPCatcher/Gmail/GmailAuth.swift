@@ -51,14 +51,44 @@ actor GmailAuth {
 
     private var accessToken: String?
     private var accessExpiry: Date = .distantPast
+    private var cachedClientID: String?
+    private var cachedClientSecret: String?
+    private var cachedRefreshToken: String?
+    private var secretsLoaded = false
 
-    func clientID() -> String? { KeychainStore.get(clientIDKey) }
-    func clientSecret() -> String? { KeychainStore.get(clientSecretKey) }
-    func hasRefreshToken() -> Bool { KeychainStore.get(refreshTokenKey) != nil }
+    /// One Keychain pass at launch. Polling uses these cached values only.
+    func prepare() {
+        guard !secretsLoaded else { return }
+        KeychainStore.preload([clientIDKey, clientSecretKey, refreshTokenKey])
+        cachedClientID = KeychainStore.get(clientIDKey)
+        cachedClientSecret = KeychainStore.get(clientSecretKey)
+        cachedRefreshToken = KeychainStore.get(refreshTokenKey)
+        secretsLoaded = true
+    }
+
+    func clientID() -> String? {
+        if !secretsLoaded { prepare() }
+        return cachedClientID
+    }
+
+    func clientSecret() -> String? {
+        if !secretsLoaded { prepare() }
+        return cachedClientSecret
+    }
+
+    func hasRefreshToken() -> Bool {
+        if !secretsLoaded { prepare() }
+        return cachedRefreshToken != nil
+    }
 
     func saveClient(id: String, secret: String) throws {
-        try KeychainStore.set(id.trimmingCharacters(in: .whitespacesAndNewlines), account: clientIDKey)
-        try KeychainStore.set(secret.trimmingCharacters(in: .whitespacesAndNewlines), account: clientSecretKey)
+        let trimmedID = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSecret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        try KeychainStore.set(trimmedID, account: clientIDKey)
+        try KeychainStore.set(trimmedSecret, account: clientSecretKey)
+        cachedClientID = trimmedID
+        cachedClientSecret = trimmedSecret
+        secretsLoaded = true
     }
 
     func importClientJSON(_ data: Data) throws {
@@ -84,6 +114,7 @@ actor GmailAuth {
     func disconnect() {
         accessToken = nil
         accessExpiry = .distantPast
+        cachedRefreshToken = nil
         KeychainStore.delete(refreshTokenKey)
     }
 
@@ -151,16 +182,18 @@ actor GmailAuth {
         accessExpiry = Date().addingTimeInterval(TimeInterval(tokens.expiresIn))
         if let refresh = tokens.refreshToken, !refresh.isEmpty {
             try KeychainStore.set(refresh, account: refreshTokenKey)
-        } else if KeychainStore.get(refreshTokenKey) == nil {
+            cachedRefreshToken = refresh
+        } else if cachedRefreshToken == nil, KeychainStore.get(refreshTokenKey) == nil {
             throw AuthError.noToken
         }
     }
 
     private func refreshAccessToken() async throws -> String {
-        guard let clientID = clientID(), let clientSecret = clientSecret() else {
+        if !secretsLoaded { prepare() }
+        guard let clientID = cachedClientID, let clientSecret = cachedClientSecret else {
             throw AuthError.missingClient
         }
-        guard let refresh = KeychainStore.get(refreshTokenKey) else {
+        guard let refresh = cachedRefreshToken else {
             throw AuthError.missingRefreshToken
         }
         var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)

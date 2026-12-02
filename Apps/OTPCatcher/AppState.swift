@@ -79,6 +79,7 @@ final class AppState: ObservableObject {
     }
 
     func bootstrap() async {
+        await auth.prepare()
         if let id = await auth.clientID() { clientIDField = id }
         if let secret = await auth.clientSecret() { clientSecretField = secret }
         if await auth.hasRefreshToken() {

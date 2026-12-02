@@ -9,7 +9,7 @@ Requires **macOS 13+**. Lives in the menu bar only — no Dock icon (`LSUIElemen
 - Gmail is **read-only** (`gmail.readonly`). The app never sends mail.
 - Message bodies are processed **in memory on this Mac** and discarded. They are not written to disk, not logged, and not sent anywhere except the Google APIs needed to list/read your own recent mail.
 - The menu stores only the last few **codes** and **coupons** (value, sender, timestamp, source; coupons also keep offer/expiry) in UserDefaults.
-- OAuth client ID, client secret, and refresh token live in the **Keychain** (`com.luiscielak.otpcatcher`).
+- OAuth client ID, client secret, and refresh token live in the **data-protection Keychain** (`com.luiscielak.otpcatcher`, access group under your Personal Team). They are read once at launch and cached in memory; the 12-second poll does not touch the Keychain.
 - Seen Gmail/Messages identifiers (IDs only) are stored so the same mail is not announced twice.
 
 ## What you get
@@ -40,8 +40,8 @@ IMAP would have been fewer Google Cloud clicks, but it is a broader credential a
 1. Install Xcode 15+ (macOS 13 SDK or newer).
 2. Open `OTPCatcher.xcodeproj`.
 3. Select the **OTPCatcher** scheme.
-4. Signing: pick your Personal Team (Luis's Apple ID). The project ships with ad-hoc (`-`) signing so it still builds unsigned; a real team is required for Keychain reliability, notifications, and launch-at-login.
-5. Product → Run (⌘R). A key icon appears in the menu bar. There is no Dock icon.
+4. Signing & Capabilities: set **Team** to your Personal Team (Luis's Apple ID). Debug and Release both use **Apple Development** + Automatic signing — not “Sign to Run Locally” (`-`). Ad-hoc signing is what made the login-keychain password dialog return on every rebuild. Xcode fills in `DEVELOPMENT_TEAM` when you pick the team.
+5. Quit any already-running OTP Catcher (menu bar → Quit, and stop the Xcode run). Product → Run (⌘R). A key icon appears in the menu bar. There is no Dock icon. The login-keychain password dialog should appear at most once (migration of old secrets). After that, Gmail should stay connected without reconnecting.
 6. Click the key → **Settings…**
 7. Allow notifications when macOS asks.
 
@@ -180,7 +180,13 @@ This repo was assembled on a Linux cloud VM. macOS GUI apps cannot run here.
 - **No codes from Gmail** — confirm the mail is in the last hour and contains a login-code phrase. Promo mail shows under **Coupons**, not Codes. Social/forums categories are skipped. The poller skips mail it has already seen. Turn coupon capture off in Settings if you only want OTPs.
 - **Messages needs Full Disk Access** — you granted FDA to a *different* binary than the one running (Xcode vs `/Applications`). Add the exact app you launch, then quit and reopen.
 - **Launch at login does nothing** — put a signed build in `/Applications`.
-- **Keychain errors when unsigned** — set your Personal Team in Signing & Capabilities and run again.
+- **Keychain password dialog (`com.luiscielak.otpcatcher`)** — caused by the old file-based login keychain plus ad-hoc signing. This build uses the data-protection keychain and in-memory token cache. After you rebuild with Personal Team:
+  1. Quit every OTP Catcher instance (Xcode stop, menu bar Quit).
+  2. Run the new build.
+  3. You may see the login-keychain dialog **once** while the app copies existing secrets into the new store. Click **Allow**. After that it should not appear again, including across rebuilds with the same team.
+  4. **You should not need to reconnect Gmail** if that one-time copy succeeds (status stays `Gmail: watching`). If it shows disconnected, click **Connect Gmail** once — client ID/secret in Settings are reused if they migrated.
+  5. If the dialog still loops, Signing is still ad-hoc: Team must not be “None”, and identity must not be “Sign to Run Locally”.
+- **Keychain errors / codesign failed on keychain-access-groups** — pick Personal Team so Xcode can stamp `$(AppIdentifierPrefix)`. Ad-hoc builds cannot use that entitlement.
 
 ## License
 
