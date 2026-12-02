@@ -17,7 +17,7 @@ struct OTPCatcherApp: App {
         Settings {
             SettingsView()
                 .environmentObject(appState)
-                .frame(width: 460, height: 560)
+                .frame(width: 460, height: 620)
         }
     }
 }

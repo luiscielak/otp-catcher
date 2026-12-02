@@ -28,60 +28,93 @@ actor MessagesWatcher {
         self.seen = SeenIdentifierStore(defaultsKey: "seen.messages.ids")
     }
 
-    func poll() -> (status: MessagesStatus, codes: [IncomingCode]) {
+    func poll() -> (status: MessagesStatus, batch: IncomingBatch) {
         if !MessagesDB.databaseExists() {
-            return (.missingDatabase, [])
+            return (.missingDatabase, IncomingBatch(codes: [], coupons: []))
         }
         if !MessagesDB.canRead() {
-            return (.needsFullDiskAccess, [])
+            return (.needsFullDiskAccess, IncomingBatch(codes: [], coupons: []))
         }
 
-        let since = Date().addingTimeInterval(-TimeInterval(AppConstants.gmailLookbackMinutes * 60))
+        let since = Date().addingTimeInterval(-TimeInterval(AppConstants.gmailLookbackHours * 3600))
         let rows: [MessagesRow]
         do {
             rows = try MessagesDB.recentInbound(since: since)
         } catch let error as MessagesDBError {
             switch error {
             case .needsFullDiskAccess:
-                return (.needsFullDiskAccess, [])
+                return (.needsFullDiskAccess, IncomingBatch(codes: [], coupons: []))
             case .missingDatabase:
-                return (.missingDatabase, [])
+                return (.missingDatabase, IncomingBatch(codes: [], coupons: []))
             case .openFailed, .queryFailed:
-                return (.error(error.localizedDescription), [])
+                return (.error(error.localizedDescription), IncomingBatch(codes: [], coupons: []))
             }
         } catch {
-            return (.error(error.localizedDescription), [])
+            return (.error(error.localizedDescription), IncomingBatch(codes: [], coupons: []))
         }
 
-        var incoming: [IncomingCode] = []
-        let liveCutoff = Date().addingTimeInterval(-120)
+        var codes: [IncomingCode] = []
+        var coupons: [IncomingCoupon] = []
+        let firstPassCutoff = Date().addingTimeInterval(-AppConstants.firstPassMaxAge)
         let firstPass = !seeded
         seeded = true
 
         for row in rows where !seen.contains(row.id) {
             seen.insert(row.id)
-            let live = !firstPass || row.date >= liveCutoff
-            guard let extracted = CodeExtractor.extract(
-                from: row.text,
-                context: .init(
-                    sender: row.sender,
-                    subject: nil,
-                    isShortMessage: true
-                )
-            ) else { continue }
-
-            let fallback = SenderParser.fromMessagesHandle(row.sender)
-            let sender = SenderParser.inferServiceName(from: row.text, fallback: fallback)
-            incoming.append(
-                IncomingCode(
-                    value: extracted.value,
-                    sender: sender,
-                    source: .messages,
-                    date: row.date,
-                    live: live
-                )
+            let handle = SenderParser.fromMessagesHandle(row.sender)
+            let sender = SenderParser.brandPrefix(fromShortSMS: row.text) ?? handle
+            let context = CodeExtractor.Context(
+                sender: row.sender,
+                subject: nil,
+                isShortMessage: true,
+                isBulkOrPromotions: false
             )
+            let classified = MessageClassifier.classify(from: row.text, context: context)
+            if firstPass, row.date < firstPassCutoff {
+                if case .coupon(let extracted) = classified {
+                    coupons.append(
+                        IncomingCoupon(
+                            code: extracted.code,
+                            sender: sender,
+                            offer: extracted.offer,
+                            expiresAt: extracted.expiresAt,
+                            expiryText: extracted.expiryText,
+                            source: .messages,
+                            date: row.date
+                        )
+                    )
+                }
+                continue
+            }
+            let live = row.date >= Date().addingTimeInterval(-120)
+
+            switch classified {
+            case .verification(let extracted):
+                codes.append(
+                    IncomingCode(
+                        value: extracted.value,
+                        sender: sender,
+                        source: .messages,
+                        date: row.date,
+                        live: live
+                    )
+                )
+            case .coupon(let extracted):
+                coupons.append(
+                    IncomingCoupon(
+                        code: extracted.code,
+                        sender: sender,
+                        offer: extracted.offer,
+                        expiresAt: extracted.expiresAt,
+                        expiryText: extracted.expiryText,
+                        source: .messages,
+                        date: row.date
+                    )
+                )
+            case nil:
+                break
+            }
         }
-        return (.watching, incoming)
+        return (.watching, IncomingBatch(codes: codes, coupons: coupons))
     }
 }

@@ -22,11 +22,18 @@ enum OTPExtract {
             exit(2)
         }
 
-        if let code = CodeExtractor.extract(from: input) {
+        switch MessageClassifier.classify(from: input) {
+        case .verification(let code):
             print(code.value)
             exit(0)
-        } else {
-            fputs("No verification code found\n", stderr)
+        case .coupon(let coupon):
+            var line = coupon.code
+            if let offer = coupon.offer { line += "  (\(offer))" }
+            print(line)
+            fputs("(coupon — not a login code; not auto-copied in the app)\n", stderr)
+            exit(0)
+        case nil:
+            fputs("No verification code or coupon found\n", stderr)
             exit(1)
         }
     }

@@ -20,7 +20,6 @@
 		A10000000000000000001A /* MessagesWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011A /* MessagesWatcher.swift */; };
 		A10000000000000000001B /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011B /* KeychainStore.swift */; };
 		A10000000000000000001C /* SeenIdentifierStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011C /* SeenIdentifierStore.swift */; };
-		A10000000000000000001D /* SenderParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011D /* SenderParser.swift */; };
 		A10000000000000000001E /* ClipboardService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011E /* ClipboardService.swift */; };
 		A10000000000000000001F /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000011F /* NotificationService.swift */; };
 		A100000000000000000020 /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000120 /* LaunchAtLoginService.swift */; };
@@ -44,7 +43,6 @@
 		A10000000000000000011A /* MessagesWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesWatcher.swift; sourceTree = "<group>"; };
 		A10000000000000000011B /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		A10000000000000000011C /* SeenIdentifierStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeenIdentifierStore.swift; sourceTree = "<group>"; };
-		A10000000000000000011D /* SenderParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SenderParser.swift; sourceTree = "<group>"; };
 		A10000000000000000011E /* ClipboardService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardService.swift; sourceTree = "<group>"; };
 		A10000000000000000011F /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		A100000000000000000120 /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
@@ -127,7 +125,6 @@
 			children = (
 				A10000000000000000011B /* KeychainStore.swift */,
 				A10000000000000000011C /* SeenIdentifierStore.swift */,
-				A10000000000000000011D /* SenderParser.swift */,
 				A10000000000000000011E /* ClipboardService.swift */,
 				A10000000000000000011F /* NotificationService.swift */,
 				A100000000000000000120 /* LaunchAtLoginService.swift */,
@@ -231,7 +228,6 @@
 				A10000000000000000001A /* MessagesWatcher.swift in Sources */,
 				A10000000000000000001B /* KeychainStore.swift in Sources */,
 				A10000000000000000001C /* SeenIdentifierStore.swift in Sources */,
-				A10000000000000000001D /* SenderParser.swift in Sources */,
 				A10000000000000000001E /* ClipboardService.swift in Sources */,
 				A10000000000000000001F /* NotificationService.swift in Sources */,
 				A100000000000000000020 /* LaunchAtLoginService.swift in Sources */,

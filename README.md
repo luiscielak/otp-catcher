@@ -1,6 +1,6 @@
 # OTP Catcher
 
-A native macOS menu bar app for Luis Cielak. It watches Gmail (and, optionally, macOS Messages) for one-time login/verification codes, copies the code to the clipboard, and posts a notification like **Hevy: 534339, copied** so you never have to flip to Mail to find it.
+A native macOS menu bar app for Luis Cielak. It watches Gmail (and, optionally, macOS Messages) for one-time login/verification codes, copies the code to the clipboard, and posts a notification like **Hevy: 534339, copied** so you never have to flip to Mail to find it. Promo mail is classified separately: **Coupons** (e.g. Ridge `GIFT10`) show in the menu for click-to-copy, with no notification and no auto-copy.
 
 Requires **macOS 13+**. Lives in the menu bar only — no Dock icon (`LSUIElement`).
 
@@ -8,15 +8,16 @@ Requires **macOS 13+**. Lives in the menu bar only — no Dock icon (`LSUIElemen
 
 - Gmail is **read-only** (`gmail.readonly`). The app never sends mail.
 - Message bodies are processed **in memory on this Mac** and discarded. They are not written to disk, not logged, and not sent anywhere except the Google APIs needed to list/read your own recent mail.
-- The menu stores only the last few **codes** (value, sender name, timestamp, source) in UserDefaults.
+- The menu stores only the last few **codes** and **coupons** (value, sender, timestamp, source; coupons also keep offer/expiry) in UserDefaults.
 - OAuth client ID, client secret, and refresh token live in the **Keychain** (`com.luiscielak.otpcatcher`).
 - Seen Gmail/Messages identifiers (IDs only) are stored so the same mail is not announced twice.
 
 ## What you get
 
-- Menu bar extra with the last ~5 codes (sender, age, source). Click a row to copy. Codes older than ~15 minutes are dimmed.
-- Automatic clipboard copy + notification on a new code.
-- Optional auto-clear of the clipboard after 2 minutes if it still holds that code.
+- Menu bar extra with the last ~5 **Codes** (sender, age, source). Click a row to copy. Codes older than ~15 minutes are dimmed.
+- Automatic clipboard copy + notification on a new **login** code only.
+- **Coupons** section: brand, code, offer (e.g. `10% off`) and expiry when parseable. Click to copy. No banner, no auto-copy. Kept ~30 days or until the stated expiry, up to ~20. Toggle in Settings.
+- Optional auto-clear of the clipboard after 2 minutes if it still holds a login code.
 - Optional launch at login.
 - Optional SMS/iMessage watcher, off by default, behind Full Disk Access.
 
@@ -29,7 +30,7 @@ This app uses the **Gmail API + OAuth**, not IMAP.
 | Access | `gmail.readonly` only | Full mailbox via IMAP |
 | Secrets | OAuth refresh token in Keychain, revocable in Google Account | App password is a mailbox credential |
 | Setup | Google Cloud OAuth client (one-time) | Enable 2FA, mint an app password |
-| Filtering | Server-side `newer_than:10m` query | Client has to search IMAP |
+| Filtering | Server-side `newer_than:1h` query (`m` in Gmail means months) | Client has to search IMAP |
 | Google's stance | Supported for installed apps | App passwords are being restricted on some accounts |
 
 IMAP would have been fewer Google Cloud clicks, but it is a broader credential and easier to leak. If Google ever makes the OAuth client painful, IMAP is the fallback — it is **not implemented** here on purpose.
@@ -85,7 +86,7 @@ If Google shows “this app isn’t verified”, that's expected for a private d
 
 Revoke later: [Google Account → Third-party access](https://myaccount.google.com/permissions) plus **Disconnect** in Settings (drops the Keychain refresh token).
 
-Polling: every **12 seconds**, query `newer_than:10m` plus code-ish keywords. The first pass after launch records existing recent mail so you don't get a flood of old OTPs; messages from the last ~2 minutes are still treated as live (so a code that arrived while you were opening the app is copied).
+Polling: every **12 seconds**, query `newer_than:1h` plus OTP- or coupon-ish keywords (`m` in Gmail is months, not minutes). Social/forums categories are skipped. The first pass after launch records existing mail so hours-old login codes are not copied or listed; coupons in that 1-hour window still appear (they never notify). Messages from the last ~2 minutes are treated as live OTPs (so a code that arrived while you were opening the app is copied).
 
 ## Notifications
 
@@ -93,7 +94,7 @@ macOS will prompt on first launch. If it doesn't:
 
 **System Settings → Notifications → OTP Catcher** → allow banners and sounds.
 
-The banner title is `{sender}: {code}, copied`.
+The banner title is `{sender}: {code}, copied`. Coupons never notify.
 
 ## Messages (SMS / iMessage)
 
@@ -127,11 +128,18 @@ If register fails, the error string is shown in Settings. You can also add it ma
 
 The extractor is a pure Swift module (`OTPExtractor`) with no AppKit, so it is unit-tested on Linux with `swift test`.
 
-It looks for 4–8 digit codes and mixed alphanumeric tokens (e.g. `7K2M9P`) near phrases like **code / verification / OTP / passcode / one-time / verify / security code / login**. It rejects typical false positives: prices, order numbers, dates, phone numbers, zip/area/promo codes, tracking numbers, “card ending in”.
+**Codes (OTP)** — 4–8 digit codes and mixed alphanumeric tokens (e.g. `7K2M9P`) near phrases like **verification / OTP / passcode / one-time / security code / login / enter the following code**. Pure letter tokens (`GOOGLE`, `REVIEWS`) are never codes. Calendar years (`2026`) are rejected unless the mail is clearly a verification message. Promo copy (`use code`, `% off`, coupon, gift) without a strong OTP phrase is not filed as a login code.
 
-Google's `G-123456` form is supported; the clipboard gets `123456`. Hyphenated or spaced OTPs (`582-910`, `5 3 4 3 3 9`) are compacted.
+Google's `G-123456` form is supported; the clipboard gets `123456`. Hyphenated or spaced OTPs (`582-910`, `5 3 4 3 3 9`) are compacted. A short SMS that is *only* a 4–8 digit code is accepted even without extra wording.
 
-A short SMS that is *only* a 4–8 digit code is accepted even without extra wording.
+Sender names come from the Gmail **From** display name or domain, not from words in the body.
+
+**Coupons** — mixed alphanumeric tokens (must include a digit) near **promo code / coupon / use code / discount code / % off / gift**. Example: Ridge `Use code GIFT10` → Coupons list, offer `10% off` when stated. Still rejects `GOOGLE`, `REVIEWS`, and `2026`.
+
+```bash
+swift run otp-extract "Use code GIFT10 for 10% off"
+# prints GIFT10  (10% off)
+```
 
 ## Repository layout
 
@@ -151,7 +159,7 @@ This repo was assembled on a Linux cloud VM. macOS GUI apps cannot run here.
 
 **Verified on Linux (once the Swift toolchain is present):**
 
-- `swift test` — extractor + `CodeStore` behavior against realistic Hevy/Google/GitHub/Instagram/Amazon/Apple/SMS samples and false-positive mail.
+- `swift test` — extractor + `CodeStore` against realistic Hevy/Google/GitHub/Instagram/Amazon/Apple/SMS samples, false positives (`GOOGLE` / `REVIEWS` / `2026`), and coupon classification (`GIFT10` is a coupon, not an OTP).
 - `swift run otp-extract` on a sample sentence.
 
 **You must verify on your Mac:**
@@ -169,7 +177,7 @@ This repo was assembled on a Linux cloud VM. macOS GUI apps cannot run here.
 - **Gmail: Token request failed (401)** — client ID/secret mismatch, or the Desktop client was deleted. Recreate the OAuth client and import JSON again.
 - **redirect_uri mismatch** — Desktop clients allow loopback; do not switch the client type to Web.
 - **This app isn't verified** — expected. Use the test user `luis.cielak@gmail.com`.
-- **No codes from Gmail** — confirm the mail is in the last 10 minutes and contains a code-like phrase. Spam is ignored (`in:inbox` is not forced; add it in `GmailQuery` if you want). The poller skips mail it has already seen.
+- **No codes from Gmail** — confirm the mail is in the last hour and contains a login-code phrase. Promo mail shows under **Coupons**, not Codes. Social/forums categories are skipped. The poller skips mail it has already seen. Turn coupon capture off in Settings if you only want OTPs.
 - **Messages needs Full Disk Access** — you granted FDA to a *different* binary than the one running (Xcode vs `/Applications`). Add the exact app you launch, then quit and reopen.
 - **Launch at login does nothing** — put a signed build in `/Applications`.
 - **Keychain errors when unsigned** — set your Personal Team in Signing & Capabilities and run again.

@@ -10,6 +10,21 @@ struct IncomingCode: Sendable {
     var live: Bool
 }
 
+struct IncomingCoupon: Sendable {
+    var code: String
+    var sender: String
+    var offer: String?
+    var expiresAt: Date?
+    var expiryText: String?
+    var source: CodeSource
+    var date: Date
+}
+
+struct IncomingBatch: Sendable {
+    var codes: [IncomingCode]
+    var coupons: [IncomingCoupon]
+}
+
 actor GmailPoller {
     private let client: GmailClient
     private var seen: SeenIdentifierStore
@@ -20,41 +35,80 @@ actor GmailPoller {
         self.seen = SeenIdentifierStore(defaultsKey: "seen.gmail.ids")
     }
 
-    func poll() async throws -> [IncomingCode] {
+    func poll() async throws -> IncomingBatch {
         let ids = try await client.listRecentMessageIDs()
-        var incoming: [IncomingCode] = []
-        let liveCutoff = Date().addingTimeInterval(-120)
+        var codes: [IncomingCode] = []
+        var coupons: [IncomingCoupon] = []
+        let firstPassCutoff = Date().addingTimeInterval(-AppConstants.firstPassMaxAge)
         let firstPass = !seeded
         seeded = true
 
         for id in ids where !seen.contains(id) {
             seen.insert(id)
             let message = try await client.fetch(id)
-            let live = !firstPass || message.date >= liveCutoff
+            if message.isSocialOrForums {
+                continue
+            }
+
             let text = [message.subject, message.snippet, message.body]
                 .filter { !$0.isEmpty }
                 .joined(separator: "\n")
-            guard let extracted = CodeExtractor.extract(
-                from: text,
-                context: .init(
-                    sender: message.from,
-                    subject: message.subject,
-                    isShortMessage: false
-                )
-            ) else { continue }
-
-            let headerName = SenderParser.fromEmailHeader(message.from)
-            let sender = SenderParser.inferServiceName(from: text, fallback: headerName)
-            incoming.append(
-                IncomingCode(
-                    value: extracted.value,
-                    sender: sender,
-                    source: .gmail,
-                    date: message.date,
-                    live: live
-                )
+            let sender = SenderParser.fromEmailHeader(message.from)
+            let context = CodeExtractor.Context(
+                sender: message.from,
+                subject: message.subject,
+                isShortMessage: false,
+                isBulkOrPromotions: message.isBulk
             )
+            let classified = MessageClassifier.classify(from: text, context: context)
+
+            // First connect: skip hours-old login codes so they don't fill the menu.
+            // Coupons never notify, so still keep them from the 1-hour window.
+            if firstPass, message.date < firstPassCutoff {
+                if case .coupon(let extracted) = classified {
+                    coupons.append(
+                        IncomingCoupon(
+                            code: extracted.code,
+                            sender: sender,
+                            offer: extracted.offer,
+                            expiresAt: extracted.expiresAt,
+                            expiryText: extracted.expiryText,
+                            source: .gmail,
+                            date: message.date
+                        )
+                    )
+                }
+                continue
+            }
+
+            let live = message.date >= Date().addingTimeInterval(-120)
+            switch classified {
+            case .verification(let extracted):
+                codes.append(
+                    IncomingCode(
+                        value: extracted.value,
+                        sender: sender,
+                        source: .gmail,
+                        date: message.date,
+                        live: live
+                    )
+                )
+            case .coupon(let extracted):
+                coupons.append(
+                    IncomingCoupon(
+                        code: extracted.code,
+                        sender: sender,
+                        offer: extracted.offer,
+                        expiresAt: extracted.expiresAt,
+                        expiryText: extracted.expiryText,
+                        source: .gmail,
+                        date: message.date
+                    )
+                )
+            case nil:
+                break
+            }
         }
-        return incoming
+        return IncomingBatch(codes: codes, coupons: coupons)
     }
 }

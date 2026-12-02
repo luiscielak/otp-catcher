@@ -1,8 +1,8 @@
 import Foundation
 
 enum KeywordLexicon {
-    /// Phrases that strongly indicate a one-time code. Longer phrases first.
-    static let strongPhrases: [String] = [
+    /// Phrases that strongly indicate a one-time login/verification code.
+    static let strongOTPPhrases: [String] = [
         "verification code",
         "confirmation code",
         "authentication code",
@@ -28,7 +28,6 @@ enum KeywordLexicon {
         "is your code",
         "your code is",
         "your code:",
-        "code is",
         "passcode is",
         "otp is",
         "otp:",
@@ -38,35 +37,57 @@ enum KeywordLexicon {
         "2fa code",
         "2fa",
         "mfa code",
+        "enter this code",
+        "enter the code",
+        "enter the following code",
+        "enter code",
+        "use this code",
+        "don't share this code",
+        "do not share this code",
+        "never share",
     ]
 
-    static let mediumPhrases: [String] = [
+    /// Weaker OTP wording. Not enough on its own for a long email.
+    static let mediumOTPPhrases: [String] = [
         "passcode",
         "one-time",
         "one time",
-        "verify",
-        "verification",
-        "authenticate",
         "otp",
-        "login",
-        "sign-in",
-        "sign in",
-        "code:",
         "code is",
-        "use this code",
-        "enter this code",
-        "enter the code",
-        "enter code",
+        "code:",
+        "expires in",
+        "authenticator",
     ]
 
-    /// Nearby wording that usually means the number is *not* an OTP.
-    static let negativePhrases: [String] = [
+    static let promoPhrases: [String] = [
         "promo code",
         "promotional code",
         "coupon code",
+        "coupon",
         "discount code",
         "voucher code",
         "gift code",
+        "gift card",
+        "gift",
+        "use code",
+        "use promo",
+        "% off",
+        "percent off",
+        "%off",
+        "off your",
+        "at checkout",
+        "check-out",
+        "apply code",
+        "redeem code",
+        "save with code",
+        "limited-time offer",
+        "limited time offer",
+        "special offer",
+        "sale ends",
+        "free shipping",
+    ]
+
+    static let negativePhrases: [String] = [
         "zip code",
         "postal code",
         "area code",
@@ -103,32 +124,52 @@ enum KeywordLexicon {
         "payment of",
         "total:",
         "subtotal",
-        "checkout",
-        "use code save",
-        "at checkout",
         "dress code",
         "code of conduct",
         "html code",
         "icd code",
         "airport code",
+        "newsletter",
+        "view in browser",
+        "manage preferences",
     ]
+
+    static func strongOTPHit(_ folded: String) -> Bool {
+        strongOTPPhrases.contains { folded.contains($0) }
+    }
+
+    static func mediumOTPHit(_ folded: String) -> Bool {
+        mediumOTPPhrases.contains { folded.contains($0) }
+    }
+
+    static func promoHit(_ folded: String) -> Bool {
+        promoPhrases.contains { folded.contains($0) }
+    }
 
     static func containsNegativeContext(_ folded: String) -> Bool {
         negativePhrases.contains { folded.contains($0) }
     }
 
-    static func strongHit(_ folded: String) -> Bool {
-        strongPhrases.contains { folded.contains($0) }
+    /// True when the message is selling something rather than logging the user in.
+    static func isPromotional(_ folded: String) -> Bool {
+        promoHit(folded)
     }
 
-    static func mediumHit(_ folded: String) -> Bool {
-        mediumPhrases.contains { folded.contains($0) }
+    static func distanceToOTPPhrase(_ folded: String, utf16Offset: Int) -> Int? {
+        distance(to: strongOTPPhrases + mediumOTPPhrases, in: folded, utf16Offset: utf16Offset)
     }
 
-    /// Distance in characters from `index` to the nearest strong/medium phrase in `folded`.
+    static func distanceToPromoPhrase(_ folded: String, utf16Offset: Int) -> Int? {
+        distance(to: promoPhrases, in: folded, utf16Offset: utf16Offset)
+    }
+
     static func distanceToPhrase(_ folded: String, utf16Offset: Int) -> Int? {
+        distanceToOTPPhrase(folded, utf16Offset: utf16Offset)
+    }
+
+    private static func distance(to phrases: [String], in folded: String, utf16Offset: Int) -> Int? {
         var best: Int?
-        for phrase in strongPhrases + mediumPhrases {
+        for phrase in phrases {
             var searchStart = folded.startIndex
             while let range = folded.range(of: phrase, range: searchStart..<folded.endIndex) {
                 let start = folded.utf16.distance(from: folded.startIndex, to: range.lowerBound)

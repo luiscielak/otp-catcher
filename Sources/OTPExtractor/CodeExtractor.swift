@@ -3,24 +3,32 @@ import Foundation
 /// Pulls 4–8 character verification codes out of email/SMS text.
 ///
 /// Designed to prefer labeled OTPs ("your code is 534339") and reject prices,
-/// order numbers, dates, phone numbers, and promo codes.
+/// order numbers, dates, phone numbers, promo codes, years, and ordinary words.
 public enum CodeExtractor {
     public struct Context: Sendable, Equatable {
         public var sender: String?
         public var subject: String?
         /// True for SMS/iMessage bodies, which are often just the code.
         public var isShortMessage: Bool
+        /// Gmail CATEGORY_PROMOTIONS / bulk List-Unsubscribe mail.
+        public var isBulkOrPromotions: Bool
 
-        public init(sender: String? = nil, subject: String? = nil, isShortMessage: Bool = false) {
+        public init(
+            sender: String? = nil,
+            subject: String? = nil,
+            isShortMessage: Bool = false,
+            isBulkOrPromotions: Bool = false
+        ) {
             self.sender = sender
             self.subject = subject
             self.isShortMessage = isShortMessage
+            self.isBulkOrPromotions = isBulkOrPromotions
         }
     }
 
     private static let minLength = 4
     private static let maxLength = 8
-    private static let scoreThreshold = 55.0
+    private static let scoreThreshold = 70.0
 
     public static func extract(from text: String, context: Context = Context()) -> ExtractedCode? {
         var combined = text
@@ -31,22 +39,31 @@ public enum CodeExtractor {
         guard !normalized.isEmpty else { return nil }
 
         let folded = TextNormalizer.fold(normalized)
-        let short = context.isShortMessage || normalized.count <= 280
+        let short = context.isShortMessage || normalized.count <= 160
+        let strong = KeywordLexicon.strongOTPHit(folded)
+        let medium = KeywordLexicon.mediumOTPHit(folded)
+        let promo = KeywordLexicon.isPromotional(folded)
+
+        if context.isBulkOrPromotions && !strong {
+            return nil
+        }
+        // Marketing copy with "use code GIFT10" is a coupon, not an OTP.
+        if promo && !strong {
+            return nil
+        }
 
         if let smsOnly = extractBareMessage(normalized, short: short) {
             return smsOnly
         }
 
-        let strong = KeywordLexicon.strongHit(folded)
-        let medium = KeywordLexicon.mediumHit(folded)
-        let negative = KeywordLexicon.containsNegativeContext(folded)
-
         if !strong && !medium && !short {
             return nil
         }
-
-        // Promo / order mail with no strong OTP phrasing: skip.
-        if negative && !strong {
+        // Long newsletter: require a real OTP phrase, not just the word "code:".
+        if !short && !strong {
+            return nil
+        }
+        if KeywordLexicon.containsNegativeContext(folded) && !strong {
             return nil
         }
 
@@ -54,14 +71,21 @@ public enum CodeExtractor {
         guard !candidates.isEmpty else { return nil }
 
         let scored = candidates.compactMap { candidate -> (Candidate, Double)? in
-            let score = scoreCandidate(candidate, folded: folded, full: normalized, strong: strong, short: short)
+            let score = scoreCandidate(
+                candidate,
+                folded: folded,
+                full: normalized,
+                strong: strong,
+                short: short,
+                promo: promo
+            )
             guard score >= scoreThreshold else { return nil }
             return (candidate, score)
         }
         .sorted { $0.1 > $1.1 }
 
         guard let best = scored.first else { return nil }
-        let confidence = min(1.0, best.1 / 120.0)
+        let confidence = min(1.0, best.1 / 140.0)
         return ExtractedCode(value: best.0.value, raw: best.0.raw, confidence: confidence)
     }
 
@@ -75,17 +99,12 @@ public enum CodeExtractor {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let compact = compactCode(trimmed)
         guard short else { return nil }
-        if isPlausibleCode(compact, allowPureLetters: false) {
-            // Entire message is the code: "534339" or "534-339".
-            if compact.count == trimmed.filter({ !$0.isWhitespace && $0 != "-" }).count
-                || compact == compactCode(trimmed)
-            {
-                let leftover = trimmed.filter { $0.isLetter || $0.isNumber }
-                if leftover.count == compact.count, (4...8).contains(compact.count) {
-                    let conf = compact.count == 6 ? 0.86 : 0.72
-                    return ExtractedCode(value: compact, raw: trimmed, confidence: conf)
-                }
-            }
+        guard isPlausibleCode(compact) else { return nil }
+        let leftover = trimmed.filter { $0.isLetter || $0.isNumber }
+        if leftover.count == compact.count, (4...8).contains(compact.count) {
+            if isCalendarYear(compact) { return nil }
+            let conf = compact.count == 6 ? 0.86 : 0.72
+            return ExtractedCode(value: compact, raw: trimmed, confidence: conf)
         }
         return nil
     }
@@ -119,7 +138,7 @@ public enum CodeExtractor {
                 guard capture.location != NSNotFound, capture.length > 0 else { continue }
                 let raw = ns.substring(with: capture)
                 let value = compactCode(raw)
-                guard isPlausibleCode(value, allowPureLetters: kind == .labeled) else { continue }
+                guard isPlausibleCode(value) else { continue }
                 if looksLikeRejectedShape(raw: raw, value: value, in: text, utf16Location: capture.location) {
                     continue
                 }
@@ -128,7 +147,7 @@ public enum CodeExtractor {
         }
 
         add(
-            pattern: #"(?:verification code|confirmation code|authentication code|security code|login code|sign[- ]?in code|access code|auth code|one[- ]time (?:pass)?(?:word|code|pin)|passcode|otp|pin|code)\s*(?:is|:|-|—)?\s*(?:is\s+)?["'“”]?(?:G-)?([A-Z0-9]{4,8})\b"#,
+            pattern: #"(?:verification code|confirmation code|authentication code|security code|login code|sign[- ]?in code|access code|auth code|one[- ]time (?:pass)?(?:word|code|pin)|passcode|otp|pin|enter the following code(?: into the app)?|enter this code|enter the code|enter code|your code|code)\s*(?:is|:|-|—)?\s*(?:is\s+)?["'“”]?(?:G-)?([A-Z0-9]{4,8})\b"#,
             kind: .labeled
         )
         add(pattern: #"\bG-(\d{4,8})\b"#, kind: .google)
@@ -146,7 +165,6 @@ public enum CodeExtractor {
         add(pattern: #"\b(\d{4,8})\b"#, kind: .numeric)
         add(pattern: #"\b(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)([A-Z0-9]{4,8})\b"#, kind: .alphanumeric)
 
-        // Deduplicate by value, keeping the strongest kind.
         let kindRank: [Candidate.Kind: Int] = [
             .labeled: 0, .google: 1, .groupedDigits: 2, .alphanumeric: 3, .numeric: 4,
         ]
@@ -170,7 +188,8 @@ public enum CodeExtractor {
         folded: String,
         full: String,
         strong: Bool,
-        short: Bool
+        short: Bool,
+        promo: Bool
     ) -> Double {
         var score: Double = 0
 
@@ -190,7 +209,7 @@ public enum CodeExtractor {
         default: break
         }
 
-        if let distance = KeywordLexicon.distanceToPhrase(folded, utf16Offset: candidate.utf16Location) {
+        if let distance = KeywordLexicon.distanceToOTPPhrase(folded, utf16Offset: candidate.utf16Location) {
             if distance <= 8 {
                 score += 28
             } else if distance <= 40 {
@@ -198,10 +217,10 @@ public enum CodeExtractor {
             } else if distance <= 90 {
                 score += 8
             } else if distance > 180 {
-                score -= 15
+                score -= 25
             }
         } else if !short {
-            score -= 20
+            score -= 25
         } else if candidate.kind == .numeric || candidate.kind == .alphanumeric {
             let compactFull = full.filter { $0.isLetter || $0.isNumber }.uppercased()
             if compactFull != candidate.value {
@@ -209,20 +228,31 @@ public enum CodeExtractor {
             }
         }
 
-        if strong { score += 8 }
+        if strong { score += 12 }
         if short && candidate.value.count == 6 { score += 10 }
 
-        if isYear(candidate.value) {
-            score -= (candidate.kind == .labeled ? 8 : 35)
+        if let promoDistance = KeywordLexicon.distanceToPromoPhrase(folded, utf16Offset: candidate.utf16Location),
+           promoDistance <= 40
+        {
+            score -= 80
+        } else if promo {
+            score -= 20
+        }
+
+        if isCalendarYear(candidate.value) {
+            if candidate.kind == .labeled && strong && hasVeryStrongYearContext(folded) {
+                score -= 5
+            } else {
+                score -= 80
+            }
         }
         if isRepeatedDigit(candidate.value) {
             score -= 12
         }
-        if candidate.kind == .alphanumeric && looksLikePromo(candidate.value) {
-            score -= 40
+        if looksLikePromoToken(candidate.value) {
+            score -= 80
         }
 
-        // Prefer the candidate that sits after "code is" / "code:" specifically.
         if labeledImmediatelyBefore(full, utf16Location: candidate.utf16Location) {
             score += 16
         }
@@ -242,22 +272,18 @@ public enum CodeExtractor {
         let afterLen = min(12, max(0, ns.length - afterStart))
         let suffix = afterLen > 0 ? ns.substring(with: NSRange(location: afterStart, length: afterLen)) : ""
 
-        // Currency / prices: $12.99, 19.99, USD 50, €12
         if prefix.range(of: #"[$€£¥]\s*$"#, options: .regularExpression) != nil { return true }
         if prefix.range(of: #"(?i)\b(?:usd|eur|gbp|cad|aud)\s*$"#, options: .regularExpression) != nil { return true }
         if raw.contains(".") { return true }
         if suffix.hasPrefix(".") && suffix.dropFirst().first?.isNumber == true { return true }
         if suffix.hasPrefix("%") { return true }
-        if prefix.contains(",") && value.count <= 6 { return true } // 1,234 or 12,345
+        if prefix.contains(",") && value.count <= 6 { return true }
 
-        // Dates: 12/01/2026, 2026-12-01, 01-12-26
         if suffix.range(of: #"^[-/]\d{1,4}"#, options: .regularExpression) != nil { return true }
         if prefix.range(of: #"\d{1,4}[-/]\s*$"#, options: .regularExpression) != nil { return true }
 
-        // Times: 12:30, 9:00
         if suffix.hasPrefix(":") || prefix.hasSuffix(":") { return true }
 
-        // Phone numbers: extra digits on either side, or +country.
         if prefix.range(of: #"\+?\d[\d().\s-]*$"#, options: .regularExpression) != nil,
            prefix.range(of: #"\d{2,}"#, options: .regularExpression) != nil
         {
@@ -270,7 +296,6 @@ public enum CodeExtractor {
             return true
         }
 
-        // Order / tracking prefixes glued to the number.
         if prefix.range(of: #"(?i)(?:order|invoice|tracking|ref(erence)?|conf(irmation)?)\s*#?\s*$"#, options: .regularExpression) != nil {
             return true
         }
@@ -285,19 +310,21 @@ public enum CodeExtractor {
 
     private static func labeledImmediatelyBefore(_ text: String, utf16Location: Int) -> Bool {
         let ns = text as NSString
-        let start = max(0, utf16Location - 28)
+        let start = max(0, utf16Location - 36)
         let prefix = ns.substring(with: NSRange(location: start, length: utf16Location - start)).lowercased()
-        let needles = ["code is ", "code is:", "code:", "otp:", "otp is ", "passcode is ", "passcode:", "g-"]
+        let needles = [
+            "code is ", "code is:", "code:", "otp:", "otp is ", "passcode is ", "passcode:",
+            "g-", "following code:", "following code ", "enter code ", "enter the code ",
+        ]
         return needles.contains { prefix.hasSuffix($0) || prefix.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix($0) }
     }
 
-    private static func isPlausibleCode(_ value: String, allowPureLetters: Bool) -> Bool {
+    private static func isPlausibleCode(_ value: String) -> Bool {
         guard (minLength...maxLength).contains(value.count) else { return false }
         let letters = value.filter(\.isLetter).count
         let digits = value.filter(\.isNumber).count
         if digits == value.count { return true }
         if letters > 0 && digits > 0 { return true }
-        if allowPureLetters && letters == value.count && value.count >= 6 { return true }
         return false
     }
 
@@ -305,9 +332,18 @@ public enum CodeExtractor {
         raw.filter { $0.isLetter || $0.isNumber }.uppercased()
     }
 
-    private static func isYear(_ value: String) -> Bool {
+    private static func isCalendarYear(_ value: String) -> Bool {
         guard value.count == 4, let n = Int(value) else { return false }
-        return (1990...2039).contains(n)
+        return (1990...2035).contains(n)
+    }
+
+    private static func hasVeryStrongYearContext(_ folded: String) -> Bool {
+        folded.contains("verification code")
+            || folded.contains("security code")
+            || folded.contains("one-time")
+            || folded.contains("one time")
+            || folded.contains("otp")
+            || folded.contains("passcode")
     }
 
     private static func isRepeatedDigit(_ value: String) -> Bool {
@@ -315,7 +351,7 @@ public enum CodeExtractor {
         return value.allSatisfy { $0 == first }
     }
 
-    private static func looksLikePromo(_ value: String) -> Bool {
+    private static func looksLikePromoToken(_ value: String) -> Bool {
         let promo = ["SAVE", "SALE", "DEAL", "FREE", "GIFT", "PROMO", "OFF"]
         return promo.contains { value.contains($0) }
     }

@@ -322,6 +322,26 @@ final class CodeExtractorTests: XCTestCase {
         // A marketing "please verify your email" with a link, no OTP.
         XCTAssertNil(extract("Please verify your email address by clicking the button below. This link expires in 24 hours."))
     }
+
+    func testRidgeGift10IsNotOTP() {
+        XCTAssertNil(extract("Use code GIFT10 at checkout to get 10% off your next Ridge wallet."))
+    }
+
+    func testRejectsGOOGLEWord() {
+        XCTAssertNil(extract("GOOGLE\nA new sign-in on Windows. Check activity."))
+        XCTAssertNil(extract("email address. Your Google Account.", sms: true))
+    }
+
+    func testRejectsREVIEWSWord() {
+        XCTAssertNil(extract("REVIEWS\nSee what people said about your shop this week."))
+    }
+
+    func testHevyFollowingCodeIntoTheApp() {
+        XCTAssertEqual(
+            extract("Hevy\nEnter the following code into the app\n\n534339"),
+            "534339"
+        )
+    }
 }
 
 final class CodeStoreTests: XCTestCase {
@@ -352,8 +372,10 @@ final class CodeStoreTests: XCTestCase {
         let fresh = CapturedCode(value: "222222", sender: "B", source: .gmail, capturedAt: Date())
         XCTAssertTrue(old.isStale())
         XCTAssertFalse(fresh.isStale())
-        XCTAssertEqual(GmailQuery.recentCodes(lookbackMinutes: 10), GmailQuery.recentCodes())
-        XCTAssertTrue(GmailQuery.recentCodes().contains("newer_than:10m"))
+        XCTAssertEqual(GmailQuery.recentCodes(lookbackHours: 1), GmailQuery.recentCodes())
+        XCTAssertTrue(GmailQuery.recentCodes().contains("newer_than:1h"))
+        XCTAssertFalse(GmailQuery.recentCodes().contains("newer_than:10m"))
+        XCTAssertTrue(GmailQuery.recentCodes().contains("coupon") || GmailQuery.recentCodes().contains("use code"))
     }
 
     func testAgeLabel() {

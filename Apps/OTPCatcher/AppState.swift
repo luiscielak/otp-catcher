@@ -33,6 +33,9 @@ final class AppState: ObservableObject {
             clipboard.autoClear = autoClearClipboard
         }
     }
+    @Published var couponsEnabled: Bool {
+        didSet { UserDefaults.standard.set(couponsEnabled, forKey: "couponsEnabled") }
+    }
     @Published var clientIDField: String = ""
     @Published var clientSecretField: String = ""
     @Published var launchAtLogin: Bool
@@ -49,16 +52,26 @@ final class AppState: ObservableObject {
     private let clipboard = ClipboardService()
     private var loopTask: Task<Void, Never>?
     private let historyKey = "recent.codes.json"
+    private let couponHistoryKey = "recent.coupons.json"
 
     init() {
         let defaults = UserDefaults.standard
         if defaults.object(forKey: "autoClearClipboard") == nil {
             defaults.set(true, forKey: "autoClearClipboard")
         }
+        if defaults.object(forKey: "couponsEnabled") == nil {
+            defaults.set(true, forKey: "couponsEnabled")
+        }
         self.autoClearClipboard = defaults.bool(forKey: "autoClearClipboard")
+        self.couponsEnabled = defaults.bool(forKey: "couponsEnabled")
         self.messagesEnabled = defaults.bool(forKey: "messagesEnabled")
         self.launchAtLogin = LaunchAtLoginService.isEnabled
-        self.store = CodeStore(codes: Self.loadHistory(key: "recent.codes.json"))
+        var store = CodeStore(
+            codes: Self.loadHistory(key: "recent.codes.json"),
+            coupons: Self.loadCoupons(key: "recent.coupons.json")
+        )
+        store.pruneCoupons()
+        self.store = store
         self.gmailStatus = .disconnected
         clipboard.autoClear = autoClearClipboard
 
@@ -138,6 +151,11 @@ final class AppState: ObservableObject {
         banner = "Copied \(code.value)"
     }
 
+    func copyCoupon(_ coupon: CapturedCoupon) {
+        clipboard.copy(coupon.code)
+        banner = "Copied \(coupon.code)"
+    }
+
     func quit() {
         loopTask?.cancel()
         NSApp.terminate(nil)
@@ -154,12 +172,14 @@ final class AppState: ObservableObject {
     }
 
     private func tick() async {
-        var batch: [IncomingCode] = []
+        var codes: [IncomingCode] = []
+        var coupons: [IncomingCoupon] = []
 
         if let poller = gmailPoller {
             do {
                 let found = try await poller.poll()
-                batch.append(contentsOf: found)
+                codes.append(contentsOf: found.codes)
+                coupons.append(contentsOf: found.coupons)
                 gmailStatus = .connected
             } catch {
                 gmailStatus = .error(error.localizedDescription)
@@ -169,14 +189,20 @@ final class AppState: ObservableObject {
         if messagesEnabled {
             let result = await messagesWatcher.poll()
             messagesStatus = result.status
-            batch.append(contentsOf: result.codes)
+            codes.append(contentsOf: result.batch.codes)
+            coupons.append(contentsOf: result.batch.coupons)
         } else {
             messagesStatus = .off
         }
 
         lastPoll = Date()
-        for item in batch.sorted(by: { $0.date < $1.date }) {
+        for item in codes.sorted(by: { $0.date < $1.date }) {
             ingest(item)
+        }
+        if couponsEnabled {
+            for item in coupons.sorted(by: { $0.date < $1.date }) {
+                ingestCoupon(item)
+            }
         }
     }
 
@@ -196,15 +222,39 @@ final class AppState: ObservableObject {
         NotificationService.notifyCode(sender: item.sender, value: item.value)
     }
 
+    private func ingestCoupon(_ item: IncomingCoupon) {
+        let captured = CapturedCoupon(
+            code: item.code,
+            sender: item.sender,
+            offer: item.offer,
+            expiresAt: item.expiresAt,
+            expiryText: item.expiryText,
+            source: item.source,
+            capturedAt: item.date
+        )
+        var next = store
+        _ = next.insertCoupon(captured)
+        store = next
+        persistHistory()
+    }
+
     private func persistHistory() {
         let slice = Array(store.codes.prefix(AppConstants.menuLimit))
         if let data = try? JSONEncoder().encode(slice) {
             UserDefaults.standard.set(data, forKey: historyKey)
+        }
+        if let data = try? JSONEncoder().encode(store.menuCoupons) {
+            UserDefaults.standard.set(data, forKey: couponHistoryKey)
         }
     }
 
     private static func loadHistory(key: String) -> [CapturedCode] {
         guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
         return (try? JSONDecoder().decode([CapturedCode].self, from: data)) ?? []
+    }
+
+    private static func loadCoupons(key: String) -> [CapturedCoupon] {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+        return (try? JSONDecoder().decode([CapturedCoupon].self, from: data)) ?? []
     }
 }

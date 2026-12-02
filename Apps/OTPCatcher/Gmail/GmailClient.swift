@@ -8,6 +8,20 @@ struct GmailMessageSummary: Sendable {
     var snippet: String
     var body: String
     var date: Date
+    var labelIds: [String]
+    var listUnsubscribe: String?
+
+    var isSocialOrForums: Bool {
+        labelIds.contains("CATEGORY_SOCIAL") || labelIds.contains("CATEGORY_FORUMS")
+    }
+
+    var isPromotions: Bool {
+        labelIds.contains("CATEGORY_PROMOTIONS")
+    }
+
+    var isBulk: Bool {
+        isPromotions || !(listUnsubscribe ?? "").isEmpty
+    }
 }
 
 actor GmailClient {
@@ -30,6 +44,7 @@ actor GmailClient {
         var id: String
         var snippet: String?
         var internalDate: String?
+        var labelIds: [String]?
         var payload: Payload?
     }
 
@@ -82,6 +97,7 @@ actor GmailClient {
         let headers = message.payload?.headers ?? []
         let from = headers.first { $0.name.caseInsensitiveCompare("From") == .orderedSame }?.value ?? ""
         let subject = headers.first { $0.name.caseInsensitiveCompare("Subject") == .orderedSame }?.value ?? ""
+        let listUnsubscribe = headers.first { $0.name.caseInsensitiveCompare("List-Unsubscribe") == .orderedSame }?.value
         let plain = firstBody(in: message.payload, preferring: "text/plain")
         let html = firstBody(in: message.payload, preferring: "text/html")
         let millis = TimeInterval(message.internalDate ?? "") ?? 0
@@ -92,7 +108,9 @@ actor GmailClient {
             subject: subject,
             snippet: message.snippet ?? "",
             body: plain.isEmpty ? html : plain,
-            date: date
+            date: date,
+            labelIds: message.labelIds ?? [],
+            listUnsubscribe: listUnsubscribe
         )
     }
 

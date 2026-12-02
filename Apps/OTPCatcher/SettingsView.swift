@@ -60,6 +60,14 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Coupons") {
+                Toggle("Capture coupon and promo codes", isOn: $appState.couponsEnabled)
+                Text("Ridge-style “use code GIFT10” mail is listed under Coupons. No notification and no auto-copy — click to copy. Kept for 30 days or until the stated expiry, up to 20. Login codes stay in Codes.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("Clipboard & login") {
                 Toggle("Launch OTP Catcher at login", isOn: Binding(
                     get: { appState.launchAtLogin },
@@ -73,7 +81,7 @@ struct SettingsView: View {
             }
 
             Section("Privacy") {
-                Text("Read-only Gmail scope. No analytics. No network calls except Google OAuth + Gmail API. Recent codes (value, sender, time, source) sit in UserDefaults; OAuth secrets sit in Keychain. Message bodies are processed in memory and discarded.")
+                Text("Read-only Gmail scope. No analytics. No network calls except Google OAuth + Gmail API. Recent codes and coupons (value, sender, time, source — plus offer/expiry for coupons) sit in UserDefaults; OAuth secrets sit in Keychain. Message bodies are processed in memory and discarded.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

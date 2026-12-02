@@ -58,8 +58,12 @@ public enum AppConstants {
     public static let staleAfter: TimeInterval = 15 * 60
     public static let clipboardClearAfter: TimeInterval = 2 * 60
     public static let pollInterval: TimeInterval = 12
-    public static let gmailLookbackMinutes = 10
+    /// Gmail's `newer_than:Nm` treats `m` as months. Use hours in the query.
+    public static let gmailLookbackHours = 1
+    public static let firstPassMaxAge: TimeInterval = 15 * 60
     public static let duplicateWindow: TimeInterval = 3 * 60
+    public static let couponRetention: TimeInterval = 30 * 24 * 60 * 60
+    public static let couponLimit = 20
     public static let bundleID = "com.luiscielak.otpcatcher"
     public static let keychainService = "com.luiscielak.otpcatcher"
 }
